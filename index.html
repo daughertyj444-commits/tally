@@ -282,7 +282,7 @@ async function searchRemote(q,html){
     let prods=[];
     try{const r=await fetch(`https://search.openfoodfacts.org/search?q=${encodeURIComponent(q)}&page_size=15&fields=product_name,brands,nutriments`);const j=await r.json();prods=j.hits||[]}
     catch(e1){const r=await fetch(`https://world.openfoodfacts.org/cgi/search.pl?search_terms=${encodeURIComponent(q)}&search_simple=1&json=1&page_size=15&fields=product_name,brands,nutriments`);const j=await r.json();prods=j.products||[]}
-    const brand=b=>Array.isArray(b)?b[0]:(b||"").split(",")[0];
+    const brand=b=>String(Array.isArray(b)?b[0]||"":(b||"").split(",")[0]).replace(/^[a-z]{2}:/,"");
     const f=prods.filter(p=>p.product_name&&p.nutriments&&p.nutriments["energy-kcal_100g"]!=null).slice(0,12).map(p=>[(p.product_name+(brand(p.brands)?" ("+brand(p.brands)+")":"")).slice(0,70),"100 g",Math.round(+p.nutriments["energy-kcal_100g"]||0),r1(+p.nutriments.proteins_100g||0),r1(+p.nutriments.carbohydrates_100g||0),r1(+p.nutriments.fat_100g||0)]);
     if($("#remote"))$("#remote").innerHTML=f.length?`<div class="lbl"><span>Food database</span></div>`+f.map(html).join(""):`<div class="small" style="padding:10px 4px">No matches in the food database.</div>`;
   }catch(e){if($("#remote"))$("#remote").innerHTML=`<div class="small" style="padding:10px 4px">Food database unavailable right now. Use the list above or create a food.</div>`}
