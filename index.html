@@ -188,7 +188,7 @@ function setup(first){
 
 function ring(t,g){const rings=[[t.k,g.cal,"var(--ink)",69],[t.p,g.p,"var(--p)",60],[t.c,g.c,"var(--c)",51],[t.f,g.f,"var(--f)",42]];
   const left=g.cal-t.k;
-  return `<div class="ring"><svg viewBox="0 0 150 150">${rings.map(([v,m,col,R])=>{const C=2*Math.PI*R,pc=Math.min(1,v/Math.max(1,m));return `<circle cx="75" cy="75" r="${R}" fill="none" stroke="var(--rule)" stroke-width="6"/><circle cx="75" cy="75" r="${R}" fill="none" stroke="${col}" stroke-width="6" stroke-linecap="round" stroke-dasharray="${C*pc} ${C}"/>`}).join("")}</svg>
+  return `<div class="ring"><svg viewBox="0 0 150 150">${rings.map(([v,m,col,R])=>{const C=2*Math.PI*R,pc=Math.min(1,v/Math.max(1,m));return `<circle cx="75" cy="75" r="${R}" fill="none" stroke="var(--rule)" stroke-width="6"/>${pc>0?`<circle cx="75" cy="75" r="${R}" fill="none" stroke="${col}" stroke-width="6" stroke-linecap="round" stroke-dasharray="${C*pc} ${C}"/>`:""}`}).join("")}</svg>
   <div><b style="font-size:22px">${r0(Math.abs(left))}</b><span>${left<0?"kcal over":"kcal left"}</span></div></div>`}
 function macroBar(n,v,t,col){return `<div class="mac"><div class="row"><span>${n}</span><b>${r0(v)} / ${t} g</b></div><div class="bar"><i style="width:${Math.min(100,v/Math.max(1,t)*100)}%;background:${col}"></i></div></div>`}
 function dateBar(){return `<div class="datebar"><button data-day="-1" aria-label="Previous day">‹</button><span>${dayLabel(day)}</span><button data-day="1" aria-label="Next day">›</button></div>`}
@@ -279,10 +279,12 @@ function listFoods(q){
 async function searchRemote(q,html){
   const box=$("#remote");if(!box)return;
   try{
-    const r=await fetch(`https://world.openfoodfacts.org/cgi/search.pl?search_terms=${encodeURIComponent(q)}&search_simple=1&json=1&page_size=12&fields=product_name,brands,nutriments`);
-    const j=await r.json();
-    const f=(j.products||[]).filter(p=>p.product_name&&p.nutriments&&p.nutriments["energy-kcal_100g"]!=null).map(p=>[(p.product_name+(p.brands?" ("+p.brands.split(",")[0]+")":"")).slice(0,70),"100 g",+p.nutriments["energy-kcal_100g"]||0,+p.nutriments.proteins_100g||0,+p.nutriments.carbohydrates_100g||0,+p.nutriments.fat_100g||0]);
-    if($("#remote"))$("#remote").innerHTML=f.length?`<div class="lbl"><span>Food database</span></div>`+f.map(html).join(""):"";
+    let prods=[];
+    try{const r=await fetch(`https://search.openfoodfacts.org/search?q=${encodeURIComponent(q)}&page_size=15&fields=product_name,brands,nutriments`);const j=await r.json();prods=j.hits||[]}
+    catch(e1){const r=await fetch(`https://world.openfoodfacts.org/cgi/search.pl?search_terms=${encodeURIComponent(q)}&search_simple=1&json=1&page_size=15&fields=product_name,brands,nutriments`);const j=await r.json();prods=j.products||[]}
+    const brand=b=>Array.isArray(b)?b[0]:(b||"").split(",")[0];
+    const f=prods.filter(p=>p.product_name&&p.nutriments&&p.nutriments["energy-kcal_100g"]!=null).slice(0,12).map(p=>[(p.product_name+(brand(p.brands)?" ("+brand(p.brands)+")":"")).slice(0,70),"100 g",Math.round(+p.nutriments["energy-kcal_100g"]||0),r1(+p.nutriments.proteins_100g||0),r1(+p.nutriments.carbohydrates_100g||0),r1(+p.nutriments.fat_100g||0)]);
+    if($("#remote"))$("#remote").innerHTML=f.length?`<div class="lbl"><span>Food database</span></div>`+f.map(html).join(""):`<div class="small" style="padding:10px 4px">No matches in the food database.</div>`;
   }catch(e){if($("#remote"))$("#remote").innerHTML=`<div class="small" style="padding:10px 4px">Food database unavailable right now. Use the list above or create a food.</div>`}
 }
 function qtySheet(f){
